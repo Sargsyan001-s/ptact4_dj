@@ -1,8 +1,8 @@
-#!/usr/bin/env python
 """Django's command-line utility for administrative tasks."""
 import os
 import sys
 
+sys.path.insert(0, r'C:\Users\Zenbook\myshop')
 
 def main():
     """Run administrative tasks."""

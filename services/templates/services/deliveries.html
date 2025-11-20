@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Отслеживание доставок{% endblock %}
+
+{% block content %}
+<div style="max-width: 1200px; margin: 0 auto;">
+    <h1>Отслеживание доставок</h1>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px;">
+        <div style="background: white; padding: 20px; border-radius: 8px; border-left: 4px solid #007bff; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+            <div style="font-size: 24px; font-weight: bold; color: #007bff;">{{ total_orders }}</div>
+            <div style="color: #6c757d;">Всего заказов</div>
+        </div>
+        <div style="background: white; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+            <div style="font-size: 24px; font-weight: bold; color: #ffc107;">{{ pending_orders }}</div>
+            <div style="color: #6c757d;">Ожидают обработки</div>
+        </div>
+        <div style="background: white; padding: 20px; border-radius: 8px; border-left: 4px solid #17a2b8; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+            <div style="font-size: 24px; font-weight: bold; color: #17a2b8;">{{ processing_orders }}</div>
+            <div style="color: #6c757d;">В обработке</div>
+        </div>
+        <div style="background: white; padding: 20px; border-radius: 8px; border-left: 4px solid #28a745; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+            <div style="font-size: 24px; font-weight: bold; color: #28a745;">{{ delivered_orders }}</div>
+            <div style="color: #6c757d;">Доставлено</div>
+        </div>
+    </div>
+
+    {% if orders %}
+        <div style="display: grid; gap: 25px;">
+            {% for order in orders %}
+            <div style="background: white; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); overflow: hidden;">
+    
+                <div style="background: {% if order.status == 'delivered' %}#28a745{% elif order.status == 'shipped' %}#17a2b8{% elif order.status == 'processing' %}#ffc107{% else %}#6c757d{% endif %}; 
+                            color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h3 style="margin: 0; font-size: 18px;">Заказ #{{ order.order_number }}</h3>
+                        <p style="margin: 5px 0 0 0; opacity: 0.9; font-size: 14px;">
+                            {{ order.full_name }} • {{ order.phone }}
+                        </p>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: 16px; font-weight: bold;">{{ order.total_price }} руб.</div>
+                        <div style="font-size: 12px; opacity: 0.9;">
+                            {{ order.created_at|date:"d.m.Y H:i" }}
+                        </div>
+                    </div>
+                </div>
+
+                <div style="padding: 20px;">
+
+                    <h4 style="margin-top: 0; color: #2c3e50; margin-bottom: 15px;">Статус доставки</h4>
+                    
+                    <div style="display: flex; justify-content: space-between; align-items: center; position: relative; margin-bottom: 20px;">
+                        {% for step in order.get_delivery_timeline %}
+                        <div style="text-align: center; flex: 1; position: relative; z-index: 2;">
+                            <div style="width: 50px; height: 50px; border-radius: 50%; margin: 0 auto 10px; 
+                                        {% if step.completed %}background: #28a745; border: 3px solid #28a745;{% elif step.current %}background: #17a2b8; border: 3px solid #17a2b8;{% else %}background: white; border: 3px solid #e9ecef;{% endif %}
+                                        display: flex; align-items: center; justify-content: center; font-weight: bold; color: {% if step.completed or step.current %}white{% else %}#6c757d{% endif %};">
+                                {% if step.completed %}
+                                    ✓
+                                {% else %}
+                                    {{ forloop.counter }}
+                                {% endif %}
+                            </div>
+                            <div style="font-size: 12px; font-weight: {% if step.current or step.completed %}bold{% else %}normal{% endif %}; 
+                                        color: {% if step.current or step.completed %}#2c3e50{% else %}#6c757d{% endif %};">
+                                {{ step.event }}
+                            </div>
+                            {% if step.date %}
+                            <div style="font-size: 11px; color: #6c757d; margin-top: 5px;">
+                                {% if step.is_estimated %}
+                                ~ {{ step.date|date:"d.m.Y" }}
+                                {% else %}
+                                {{ step.date|date:"d.m.Y H:i" }}
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% if not forloop.last %}
+                        <div style="position: absolute; top: 25px; left: 12%; right: 12%; height: 3px; 
+                                    background: {% if step.completed %}#28a745{% else %}#e9ecef{% endif %}; z-index: 1;"></div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+
+                
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 15px;">
+                        <div>
+                            <h5 style="margin: 0 0 10px 0; color: #495057;">Информация о доставке</h5>
+                            <div style="font-size: 14px; line-height: 1.5;">
+                                <div><strong>Адрес:</strong> {{ order.delivery_address }}</div>
+                                <div><strong>Статус:</strong> 
+                                    <span style="color: 
+                                        {% if order.status == 'delivered' %}#28a745
+                                        {% elif order.status == 'shipped' %}#17a2b8
+                                        {% elif order.status == 'processing' %}#ffc107
+                                        {% else %}#6c757d{% endif %};
+                                        font-weight: bold;">
+                                        {{ order.get_delivery_status_text }}
+                                    </span>
+                                </div>
+                                <div><strong>Время доставки:</strong> {{ order.get_remaining_delivery_time }}</div>
+                                {% if order.estimated_delivery %}
+                                    <div><strong>Предполагаемая доставка:</strong> {{ order.estimated_delivery|date:"d.m.Y" }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <h5 style="margin: 0 0 10px 0; color: #495057;">Состав заказа</h5>
+                            <div style="font-size: 14px;">
+                                {% for item in order.items.all %}
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                                    <span>{{ item.product.name }} × {{ item.quantity }}</span>
+                                    <span>{{ item.get_total_price }} руб.</span>
+                                </div>
+                                {% endfor %}
+                                <div style="border-top: 1px solid #e9ecef; margin-top: 5px; padding-top: 5px; font-weight: bold;">
+                                    <div style="display: flex; justify-content: space-between;">
+                                        <span>Итого:</span>
+                                        <span>{{ order.total_price }} руб.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                 
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 6px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <span style="font-size: 14px; color: #495057;">Прогресс доставки</span>
+                            <span style="font-size: 14px; font-weight: bold; color: #28a745;">
+                                {% if order.status == 'delivered' %}100%
+                                {% elif order.status == 'shipped' %}75%
+                                {% elif order.status == 'processing' %}50%
+                                {% else %}25%{% endif %}
+                            </span>
+                        </div>
+                        <div style="width: 100%; height: 8px; background: #e9ecef; border-radius: 4px; overflow: hidden;">
+                            <div style="height: 100%; background: #28a745; border-radius: 4px; 
+                                        width: {% if order.status == 'delivered' %}100%
+                                        {% elif order.status == 'shipped' %}75%
+                                        {% elif order.status == 'processing' %}50%
+                                        {% else %}25%{% endif %}; 
+                                        transition: width 0.3s ease;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 60px 20px; background: white; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+            <div style="font-size: 80px; color: #e9ecef; margin-bottom: 20px;">📦</div>
+            <h3 style="color: #6c757d; margin-bottom: 15px;">Заказы не найдены</h3>
+            <p style="color: #6c757d; margin-bottom: 30px;">
+                У вас пока нет заказов для отслеживания.
+            </p>
+            <a href="{% url 'services:home' %}" style="display: inline-block; padding: 12px 30px; background: #007bff; color: white; text-decoration: none; border-radius: 6px; font-size: 16px;">
+                Сделать первый заказ
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+    @media (max-width: 768px) {
+        .order-grid {
+            grid-template-columns: 1fr !important;
+        }
+        
+        .timeline-step {
+            font-size: 10px !important;
+        }
+        
+        .order-header {
+            flex-direction: column !important;
+            text-align: left !important;
+        }
+        
+        .order-details {
+            grid-template-columns: 1fr !important;
+        }
+    }
+    
+    .status-badge {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    
+    .status-pending { background: #6c757d; color: white; }
+    .status-processing { background: #ffc107; color: black; }
+    .status-shipped { background: #17a2b8; color: white; }
+    .status-delivered { background: #28a745; color: white; }
+</style>
+{% endblock %}

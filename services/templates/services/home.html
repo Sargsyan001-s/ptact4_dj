@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Главная - Интернет-магазин{% endblock %}
+
+{% block content %}
+<h1>Добро пожаловать в наш магазин!</h1>
+
+{% if messages %}
+<div class="messages">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}" style="padding: 12px; margin: 15px 0; border-radius: 6px; 
+                {% if message.tags == 'success' %}background: #d4edda; color: #155724; border: 1px solid #c3e6cb;
+                {% else %}background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;{% endif %}">
+        {{ message }}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div style="display: grid; grid-template-columns: 250px 1fr; gap: 30px;">
+
+    <div class="filters" style="background: #f8f9fa; padding: 20px; border-radius: 8px; height: fit-content;">
+        <h3 style="margin-top: 0; color: #2c3e50;">Фильтры:</h3>
+        
+     
+        <div style="margin-bottom: 20px;">
+            <h4 style="margin-bottom: 10px; color: #495057;">Категория:</h4>
+            <a href="{% url 'services:home' %}" 
+               style="display: block; padding: 8px 12px; margin-bottom: 5px; 
+                      {% if not selected_category %}background: #007bff; color: white;{% else %}background: #e9ecef; color: #495057;{% endif %}
+                      text-decoration: none; border-radius: 4px;">
+                Все категории
+            </a>
+            {% for category in categories %}
+                <a href="{% url 'services:home' %}?category={{ category.id }}" 
+                   style="display: block; padding: 8px 12px; margin-bottom: 5px; 
+                          {% if selected_category == category.id %}background: #007bff; color: white;{% else %}background: #e9ecef; color: #495057;{% endif %}
+                          text-decoration: none; border-radius: 4px;">
+                    {{ category.name }}
+                </a>
+            {% endfor %}
+        </div>
+
+        <!-- Фильтр по тегам -->
+        {% if tags %}
+        <div style="margin-bottom: 20px;">
+            <h4 style="margin-bottom: 10px; color: #495057;">Теги:</h4>
+            {% for tag in tags %}
+                <a href="{% url 'services:home' %}?tag={{ tag.id }}" 
+                   style="display: inline-block; padding: 5px 10px; margin: 2px; 
+                          {% if selected_tag == tag.id %}background: #28a745; color: white;{% else %}background: #e9ecef; color: #495057;{% endif %}
+                          text-decoration: none; border-radius: 4px; font-size: 12px;">
+                    {{ tag.name }}
+                </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+     
+        {% if selected_category or selected_tag %}
+        <div>
+            <a href="{% url 'services:home' %}" 
+               style="display: inline-block; padding: 8px 16px; background: #6c757d; color: white; text-decoration: none; border-radius: 4px;">
+                Сбросить фильтры
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div>
+        {% if products %}
+            <div class="product-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;">
+                {% for product in products %}
+                    <div class="product-card" style="border: 1px solid #e9ecef; border-radius: 8px; padding: 20px; text-align: center; transition: transform 0.3s, box-shadow 0.3s;">
+                        <a href="{% url 'services:product_detail' product.id %}" style="text-decoration: none; color: inherit;">
+                            {% if product.get_image_url %}
+                                <img src="{{ product.get_image_url }}" alt="{{ product.name }}" 
+                                     style="width: 100%; height: 200px; object-fit: cover; border-radius: 6px; margin-bottom: 15px;">
+                            {% else %}
+                                <div style="width: 100%; height: 200px; background: #f8f9fa; display: flex; align-items: center; justify-content: center; border-radius: 6px; margin-bottom: 15px;">
+                                    <span style="color: #6c757d;">Нет фото</span>
+                                </div>
+                            {% endif %}
+                            <h3 style="margin: 10px 0; color: #2c3e50; font-size: 18px;">{{ product.name }}</h3>
+                            
+                            {% if product.category %}
+                                <p style="color: #6c757d; margin: 5px 0; font-size: 14px;">{{ product.category.name }}</p>
+                            {% endif %}
+                            
+                            <div style="color: #27ae60; font-weight: bold; font-size: 20px; margin: 10px 0;">
+                                {{ product.price }} руб.
+                            </div>
+                        </a>
+                        
+                        <!-- Форма добавления в корзину -->
+                        <form method="post" action="{% url 'services:add_to_cart' %}" style="margin-top: 15px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="product_id" value="{{ product.id }}">
+                            <input type="hidden" name="quantity" value="1">
+                            <button type="submit" 
+                                    style="width: 100%; padding: 12px; background: #28a745; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; transition: background 0.3s;">
+                                Добавить в корзину
+                            </button>
+                        </form>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 60px 20px;">
+                <div style="font-size: 60px; color: #e9ecef; margin-bottom: 20px;">😔</div>
+                <h3 style="color: #6c757d;">Товары не найдены</h3>
+                <p style="color: #6c757d;">Попробуйте изменить параметры фильтрации</p>
+                <a href="{% url 'services:home' %}" 
+                   style="display: inline-block; padding: 10px 20px; background: #007bff; color: white; text-decoration: none; border-radius: 4px; margin-top: 15px;">
+                    Показать все товары
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .product-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+    
+    .filters a:hover {
+        opacity: 0.8;
+    }
+</style>
+{% endblock %}

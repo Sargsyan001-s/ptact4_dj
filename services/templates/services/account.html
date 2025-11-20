@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Личный кабинет{% endblock %}
+
+{% block content %}
+<div style="max-width: 1000px; margin: 0 auto;">
+    <h1>Личный кабинет</h1>
+    
+    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 30px; margin-top: 20px;">
+        <div>
+            <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px;">
+                <h3 style="margin-top: 0; color: #2c3e50;">Статистика</h3>
+                <div style="font-size: 14px; line-height: 1.8;">
+                    <div><strong>Товаров в корзине:</strong> {{ cart_items_count }}</div>
+                    <div><strong>Всего заказов:</strong> {{ user_orders|length }}</div>
+                    <div><strong>Последний заказ:</strong> 
+                        {% if user_orders %}
+                            {{ user_orders.0.created_at|date:"d.m.Y" }}
+                        {% else %}
+                            Нет заказов
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <h3 style="margin-top: 0; color: #2c3e50;">Быстрые действия</h3>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <a href="{% url 'services:deliveries' %}" style="display: block; padding: 12px; background: #007bff; color: white; text-decoration: none; border-radius: 6px; text-align: center; font-weight: bold;">
+                         Отследить доставки
+                    </a>
+                    <a href="{% url 'services:home' %}" style="display: block; padding: 12px; background: #28a745; color: white; text-decoration: none; border-radius: 6px; text-align: center; font-weight: bold;">
+                         Продолжить покупки
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    
+        <div>
+            <div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <h3 style="margin-top: 0; color: #2c3e50;">Последние заказы</h3>
+                
+                {% if user_orders %}
+                    <div style="display: grid; gap: 15px;">
+                        {% for order in user_orders %}
+                        <div style="border: 1px solid #e9ecef; border-radius: 6px; padding: 15px;">
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                                <div>
+                                    <strong>Заказ #{{ order.order_number }}</strong>
+                                    <div style="font-size: 14px; color: #6c757d;">
+                                        {{ order.created_at|date:"d.m.Y H:i" }} • {{ order.total_price }} руб.
+                                    </div>
+                                </div>
+                                <span class="status-{{ order.status }}" style="padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold;">
+                                    {{ order.get_delivery_status_text }}
+                                </span>
+                            </div>
+                            <div style="font-size: 14px; color: #495057;">
+                                <strong>Статус:</strong> {{ order.get_remaining_delivery_time }}
+                                {% if order.estimated_delivery %}
+                                    • Доставка: {{ order.estimated_delivery|date:"d.m.Y" }}
+                                {% endif %}
+                            </div>
+                            <div style="margin-top: 10px;">
+                                <a href="{% url 'services:deliveries' %}" style="font-size: 14px; color: #007bff; text-decoration: none;">
+                                    📊 Подробнее о доставке →
+                                </a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 20px;">
+                        <a href="{% url 'services:deliveries' %}" style="display: inline-block; padding: 10px 20px; background: #6c757d; color: white; text-decoration: none; border-radius: 6px;">
+                            Все заказы
+                        </a>
+                    </div>
+                {% else %}
+                    <div style="text-align: center; padding: 40px 20px;">
+                        <div style="font-size: 60px; color: #e9ecef; margin-bottom: 15px;">📦</div>
+                        <p style="color: #6c757d; margin-bottom: 20px;">У вас пока нет заказов</p>
+                        <a href="{% url 'services:home' %}" style="display: inline-block; padding: 12px 24px; background: #007bff; color: white; text-decoration: none; border-radius: 6px;">
+                            Сделать первый заказ
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .status-pending { background: #6c757d; color: white; }
+    .status-processing { background: #ffc107; color: black; }
+    .status-shipped { background: #17a2b8; color: white; }
+    .status-delivered { background: #28a745; color: white; }
+</style>
+{% endblock %}
